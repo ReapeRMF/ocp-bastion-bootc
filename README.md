@@ -30,6 +30,9 @@ cd ocp-bastion-bootc
 - To **build** the bastion image: a **RHEL 9 or CentOS Stream 9** host (or a close relative) with `podman`, `skopeo`, and `bootc` installed, plus internet access to download base images. Building disk images also needs `bootc-image-builder`, which `scripts/build-disk.sh` runs as a container.
 - Install the Python test tools if missing, for example: `python3 -m pip install --user pytest`.
 
+**Working iLO or not, both paths work.** The pipeline can boot cluster nodes automatically through working iLO/iDRAC Redfish BMCs.
+Without them, leave the BMC fields blank and boot the nodes through PXE/iPXE or a USB stick written from `agent.x86_64.iso` (see the [Field Handbook](https://github.com/ReapeRMF/ocp-airgap/blob/main/docs/FIELD_HANDBOOK.md#no-working-ilo--idrac-manual--pxe-only-path)).
+
 ### Step 3: Review the placeholders
 
 Nothing secret is stored in this repo. Look at these files and replace example values with your own **only on the machine where you build**, never by committing real secrets back to GitHub:
