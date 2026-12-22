@@ -8,4 +8,4 @@ Gateway=10.89.10.1
 Label=app=ocp-bastion
 
 [Install]
-WantedBy=multi-user.target default.target
+WantedBy=multi-user.target

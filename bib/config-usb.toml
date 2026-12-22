@@ -17,7 +17,7 @@ key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIREPLACEWITHOPERATORSSHPUBLICKEYEXAMP
 # Compact portable USB / bare-metal disk layout:
 #   /boot : 1 GiB
 #   /     : 16 GiB (immutable ostree root + rollback slot)
-#   /var  : 100 GiB (expandable on first boot; holds mirror registry, DBs, and TFTP/PXE assets)
+#   /var  : 100 GiB minimum (holds mirror registry, DBs, and TFTP/PXE assets; grows into free disk space only if the installer/partitioning allows)
 [[customizations.filesystem]]
 mountpoint = "/boot"
 minsize = "1 GiB"

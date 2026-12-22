@@ -1,0 +1,42 @@
+[Unit]
+Description=Air-gapped PXE provisioning services (dnsmasq DNS, DHCP, and TFTP), UNTESTED boot path
+After=network-online.target ocp-bastion-firstboot.service
+Wants=network-online.target
+# Never auto-start an unconfigured dnsmasq on the host network: the operator must create
+# /etc/ocp-bastion/pxe/pxe.conf from pxe.conf.example for the site. Optional component.
+ConditionPathExists=/etc/ocp-bastion/pxe/pxe.conf
+ConditionPathExists=!/etc/ocp-bastion/disabled/pxe
+
+[Container]
+ContainerName=pxe-services
+# See images/dnsmasq-pxe/Containerfile (dnsmasq + procps-ng for the pgrep health check).
+Image=localhost/ocp-bastion/dnsmasq-pxe:1.0.0
+Pull=never
+# Host networking is required for L2 DHCP broadcasts (UDP/67), TFTP (UDP/69), and DNS (53)
+# bound to the bastion provisioning interface (example: 192.0.2.10 on 192.0.2.0/24).
+Network=host
+DropCapability=ALL
+# NET_BIND_SERVICE: ports 53/67/69. SETUID/SETGID: dnsmasq drops to its unprivileged user.
+AddCapability=NET_BIND_SERVICE SETUID SETGID
+# Only the active config directory is mounted; it holds pxe.conf only after the operator creates it.
+Volume=/etc/ocp-bastion/pxe:/etc/dnsmasq.d:ro,z
+Volume=/var/lib/tftpboot:/var/lib/tftpboot:ro,z
+Exec=dnsmasq --keep-in-foreground --conf-dir=/etc/dnsmasq.d,*.conf --log-facility=-
+NoNewPrivileges=true
+ReadOnly=true
+Tmpfs=/run:rw,noexec,nosuid
+HealthCmd=pgrep -x dnsmasq >/dev/null || exit 1
+HealthInterval=30s
+HealthTimeout=5s
+HealthRetries=3
+HealthStartPeriod=10s
+Label=app=ocp-bastion
+Label=component=pxe-services
+
+[Service]
+Restart=on-failure
+RestartSec=5s
+TimeoutStartSec=60
+
+[Install]
+WantedBy=multi-user.target

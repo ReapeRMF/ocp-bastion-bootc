@@ -1,0 +1,26 @@
+# Optional component: allowlisted multi-job runner (steps 01-05) from the
+# unified Postgres pipeline design. Started by ocp-install-runner.path or by hand:
+#   systemctl start ocp-install-runner.service
+# The runner binary is NOT shipped in this prototype; it is delivered by the
+# bastion payload. The unit is inert (ConditionPathExists) until it is installed.
+# The runner exits 0 and does nothing unless /etc/sysconfig/ocp-install-runner
+# sets OCP_INSTALL_ENABLED=1. No [Install] section: only the path unit or an
+# operator starts it.
+[Unit]
+Description=Run an allowlisted pipeline job (steps 01-05) for an ocp-metal-ui request
+After=network-online.target ocp-metal-ui.service
+Wants=network-online.target
+ConditionPathExists=/usr/local/sbin/ocp-install-runner
+ConditionPathExists=/var/lib/ocp-metal-ui/ansible-workspace/ocp-install-requests
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+ExecStart=/usr/local/sbin/ocp-install-runner
+TimeoutStartSec=7h
+KillMode=control-group
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes

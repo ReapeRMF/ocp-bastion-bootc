@@ -1,0 +1,37 @@
+[Unit]
+Description=Valkey cache and pub/sub for Quay air-gapped mirror registry
+After=network-online.target ocp-bastion-firstboot.service ocp-bastion-network.service
+Wants=network-online.target
+# Optional component (Quay): skipped until first boot rendered its config, or when disabled.
+ConditionPathExists=/etc/ocp-bastion/valkey/valkey.conf
+ConditionPathExists=!/etc/ocp-bastion/disabled/quay
+
+[Container]
+ContainerName=quay-valkey
+# Pin to a digest in the air-gap image manifest; the image must be pre-loaded (Pull=never).
+Image=quay.io/valkey/valkey:8.0
+Pull=never
+Network=ocp-bastion.network
+# The password lives in the config file (rendered at first boot), never on the command line.
+# ":z" (shared label): host-managed config under /etc/ocp-bastion.
+Volume=/etc/ocp-bastion/valkey:/etc/valkey:ro,z,U
+# ",U" adjusts ownership of this private config directory to the container user at start.
+Exec=valkey-server /etc/valkey/valkey.conf
+NoNewPrivileges=true
+ReadOnly=true
+Tmpfs=/data:rw,noexec,nosuid
+HealthCmd=valkey-cli ping
+HealthInterval=30s
+HealthTimeout=5s
+HealthRetries=5
+HealthStartPeriod=10s
+Label=app=ocp-bastion
+Label=component=quay-valkey
+
+[Service]
+Restart=on-failure
+RestartSec=5s
+TimeoutStartSec=60
+
+[Install]
+WantedBy=multi-user.target

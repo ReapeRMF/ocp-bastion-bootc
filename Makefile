@@ -1,9 +1,10 @@
 .PHONY: help lint test build-image build-iso build-qcow2 build-raw bundle-offline clean
 
 BASE_IMAGE ?= quay.io/centos-bootc/centos-bootc:stream9
-IMAGE_TAG  ?= localhost/ocp-bastion-bootc:latest
+IMAGE_TAG  ?= localhost/ocp-bastion-bootc:1.0.0
 OUTPUT_DIR ?= output
-PYTEST     ?= $(shell command -v pytest 2>/dev/null || echo /workspace/.venv-py313-review/bin/pytest)
+# pytest on PATH, else "python3 -m pytest". Override with: make test PYTEST=/path/to/pytest
+PYTEST     ?= $(shell if command -v pytest >/dev/null 2>&1; then echo pytest; else echo python3 -m pytest; fi)
 
 help:
 	@echo "ocp-bastion-bootc targets:"
@@ -14,7 +15,7 @@ help:
 	@echo "  make build-qcow2     Build QCOW2 VM disk image via bootc-image-builder"
 	@echo "  make build-raw       Build raw USB/bare-metal disk image via bootc-image-builder"
 	@echo "  make bundle-offline  Create air-gapped offline OCI transfer bundle"
-	@echo "  make clean           Remove local build outputs"
+	@echo "  make clean           Remove local build outputs (./output only)"
 
 lint:
 	@for s in scripts/*.sh rootfs/usr/local/share/ocp-bastion/scripts/*.sh; do \
@@ -43,5 +44,6 @@ build-raw:
 bundle-offline:
 	./scripts/bundle-offline.sh --bastion-image "$(IMAGE_TAG)" --output-dir "$(OUTPUT_DIR)/offline-bundle"
 
+# Only ever removes the default ./output directory, never an overridden OUTPUT_DIR.
 clean:
-	rm -rf "$(OUTPUT_DIR)" .pytest_cache tests/__pycache__
+	rm -rf output .pytest_cache tests/__pycache__

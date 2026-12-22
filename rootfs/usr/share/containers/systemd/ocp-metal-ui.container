@@ -1,0 +1,48 @@
+[Unit]
+Description=ocp-metal-ui bare-metal inventory, discovery intake, and pipeline jobs UI
+After=network-online.target ocp-bastion-firstboot.service ocp-metal-ui-db.service
+Requires=ocp-metal-ui-db.service
+Wants=network-online.target
+# Skipped until first boot wrote the env file and generated the TLS files.
+ConditionPathExists=/etc/ocp-bastion/metal-ui.env
+ConditionPathExists=/etc/ocp-bastion/certs/ui.key
+ConditionPathExists=/etc/ocp-bastion/tokens/admin-api.token
+
+[Container]
+ContainerName=ocp-metal-ui
+# Built from the ocp-metal-ui repo (Containerfile.airgap); see images/README.md for assumptions.
+Image=localhost/ocp-bastion/ocp-metal-ui:1.0.0
+Pull=never
+# Host networking lets ocp-metal-ui reach ocp-metal-ui-db on 127.0.0.1:5433 and bind
+# 127.0.0.1:9443 behind the host httpd TLS reverse proxy on port 443.
+Network=host
+User=10001:10001
+# Supplementary group ocp-bastion-intake: lets the UI read the shared discovery intake token.
+GroupAdd=10003
+EnvironmentFile=/etc/ocp-bastion/metal-ui.env
+Volume=/var/lib/ocp-metal-ui:/var/lib/ocp-metal-ui:Z
+# Shared runner workspace: UI writes ocp-install-requests/<id>.json and reads
+# ocp-install-runner/status/*.json and ocp-install-runner/logs/*.redacted.log (0644).
+# ":z" shared label because the root runner on the host reads and writes it too.
+Volume=/var/lib/ocp-metal-ui/ansible-workspace:/ansible:z
+# Shared ":z" labels: certs/ and tokens/ are also read by hw-collector and httpd.
+Volume=/etc/ocp-bastion/certs:/etc/ocp-bastion/certs:ro,z
+Volume=/etc/ocp-bastion/tokens:/etc/ocp-bastion/tokens:ro,z
+NoNewPrivileges=true
+ReadOnly=true
+Tmpfs=/tmp:rw,noexec,nosuid
+HealthCmd=curl -skf https://127.0.0.1:9443/api/v1/health || exit 1
+HealthInterval=30s
+HealthTimeout=5s
+HealthRetries=5
+HealthStartPeriod=20s
+Label=app=ocp-bastion
+Label=component=ocp-metal-ui
+
+[Service]
+Restart=on-failure
+RestartSec=5s
+TimeoutStartSec=90
+
+[Install]
+WantedBy=multi-user.target

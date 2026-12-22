@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import shutil
 import stat
 import subprocess
@@ -14,6 +15,36 @@ def _all_scripts(repo_root: Path) -> list[Path]:
         list((repo_root / "scripts").glob("*.sh"))
         + list((repo_root / "rootfs" / "usr" / "local" / "share" / "ocp-bastion" / "scripts").glob("*.sh"))
     )
+
+
+def test_options_without_value_give_usage_error(repo_root: Path) -> None:
+    for rel, opt in (
+        ("scripts/build-image.sh", "--tag"),
+        ("scripts/build-disk.sh", "--pull"),
+        ("scripts/bundle-offline.sh", "--output-dir"),
+        ("rootfs/usr/local/share/ocp-bastion/scripts/init-firstboot-env.sh", "--target-dir"),
+    ):
+        res = subprocess.run([str(repo_root / rel), opt], capture_output=True, text=True, check=False)
+        assert res.returncode == 2, rel
+        assert "requires a value" in res.stderr, rel
+        assert "unbound variable" not in res.stderr
+
+
+def test_build_disk_is_offline_safe_and_pinned(repo_root: Path) -> None:
+    text = (repo_root / "scripts" / "build-disk.sh").read_text()
+    assert "--pull=newer" not in text
+    assert not re.search(r"bootc-image-builder:latest|ocp-bastion-bootc:latest", text)
+    res = subprocess.run([str(repo_root / "scripts" / "build-disk.sh"), "--dry-run", "--pull", "never"],
+                         capture_output=True, text=True, check=False)
+    assert res.returncode == 0 and "--pull=never" in res.stdout
+
+
+def test_bundle_loader_restores_exact_image_names(repo_root: Path) -> None:
+    text = (repo_root / "scripts" / "bundle-offline.sh").read_text()
+    assert "images.tsv" in text
+    assert "containers-storage:" + "$" + "{name}" in text
+    assert "podman image exists" in text
+    assert "bootc switch --transport containers-storage" in text
 
 
 def test_scripts_pass_bash_n_and_strict_mode(repo_root: Path) -> None:
@@ -78,6 +109,8 @@ def test_init_firstboot_env_idempotent(repo_root: Path, tmp_path: Path) -> None:
     script = repo_root / "rootfs" / "usr" / "local" / "share" / "ocp-bastion" / "scripts" / "init-firstboot-env.sh"
     tpl_dir = repo_root / "rootfs" / "usr" / "local" / "share" / "ocp-bastion" / "env-templates"
     target = tmp_path / "ocp-bastion"
+    state = tmp_path / "state"
+    extra = ["--state-dir", str(state)]
 
     # Dry run first
     dry = subprocess.run(
@@ -91,7 +124,7 @@ def test_init_firstboot_env_idempotent(repo_root: Path, tmp_path: Path) -> None:
 
     # First real run
     run1 = subprocess.run(
-        [str(script), "--target-dir", str(target), "--template-dir", str(tpl_dir)],
+        [str(script), "--target-dir", str(target), "--template-dir", str(tpl_dir)] + extra,
         capture_output=True,
         text=True,
         check=False,
@@ -113,7 +146,7 @@ def test_init_firstboot_env_idempotent(repo_root: Path, tmp_path: Path) -> None:
 
     # Second run must be idempotent (existing files untouched)
     run2 = subprocess.run(
-        [str(script), "--target-dir", str(target), "--template-dir", str(tpl_dir)],
+        [str(script), "--target-dir", str(target), "--template-dir", str(tpl_dir)] + extra,
         capture_output=True,
         text=True,
         check=False,

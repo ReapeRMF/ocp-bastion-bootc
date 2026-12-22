@@ -12,9 +12,7 @@ EXPECTED_NETWORKS = {"ocp-bastion.network"}
 EXPECTED_VOLUMES = {
     "quay-postgres-data.volume",
     "quay-storage.volume",
-    "quay-config.volume",
     "ocp-metal-ui-db-data.volume",
-    "hw-collector-data.volume",
 }
 EXPECTED_CONTAINERS = {
     "quay-postgres.container",
@@ -27,14 +25,11 @@ EXPECTED_CONTAINERS = {
 }
 
 
-def test_expected_quadlet_files_present(quadlet_dir: Path) -> None:
-    actual_networks = {p.name for p in quadlet_dir.glob("*.network")}
-    actual_volumes = {p.name for p in quadlet_dir.glob("*.volume")}
-    actual_containers = {p.name for p in quadlet_dir.glob("*.container")}
-
-    assert actual_networks == EXPECTED_NETWORKS
-    assert actual_volumes == EXPECTED_VOLUMES
-    assert actual_containers == EXPECTED_CONTAINERS
+def test_expected_quadlet_files_present(quadlet_dir: Path, repo_root: Path) -> None:
+    assert {p.name for p in quadlet_dir.glob("*.network")} == EXPECTED_NETWORKS
+    assert {p.name for p in quadlet_dir.glob("*.volume")} == EXPECTED_VOLUMES
+    assert {p.name for p in quadlet_dir.glob("*.container")} == EXPECTED_CONTAINERS
+    assert not (repo_root / "rootfs" / "etc" / "containers").exists()
 
 
 def test_all_quadlets_parse_with_configparser(quadlet_dir: Path) -> None:
@@ -64,19 +59,37 @@ def test_container_quadlet_required_sections_and_airgap_hardening(
     assert len(images) == 1, f"{filename} must define exactly one Image="
     assert not images[0].endswith(":latest"), f"{filename} must pin Image= tag/digest, not :latest"
 
-    # Ensure zero hardcoded secrets in Quadlet files
     raw = path.read_text(encoding="utf-8")
     assert not re.search(
         r"^Environment=.*(PASSWORD|SECRET|TOKEN|DATABASE_URL)=", raw, re.MULTILINE | re.IGNORECASE
     ), f"{filename} must not hardcode credentials in Environment="
+    # Ordered after the first-boot initializer so secrets/certs exist before start.
+    assert "ocp-bastion-firstboot.service" in " ".join(data["Unit"].get("After", []))
+
+
+@pytest.mark.parametrize("filename", sorted(EXPECTED_CONTAINERS))
+def test_units_are_guarded_by_conditions(quadlet_dir: Path, filename: str) -> None:
+    """S4: every container is skipped (not crash-looped) until its prerequisites exist."""
+    data = parse_systemd_multimap(quadlet_dir / filename)
+    conds = data["Unit"].get("ConditionPathExists", [])
+    assert conds, f"{filename} has no ConditionPathExists="
+    assert any(not c.startswith("!") for c in conds)
+
+
+@pytest.mark.parametrize("filename", ["quay-postgres.container", "ocp-metal-ui-db.container"])
+def test_db_environment_files_are_required(quadlet_dir: Path, filename: str) -> None:
+    envs = parse_systemd_multimap(quadlet_dir / filename)["Container"].get("EnvironmentFile", [])
+    assert envs and all(not e.startswith("-") for e in envs)
 
 
 def test_quadlet_cross_references_are_consistent(quadlet_dir: Path) -> None:
     existing_networks = {p.name for p in quadlet_dir.glob("*.network")}
     existing_volumes = {p.name for p in quadlet_dir.glob("*.volume")}
-    existing_services = {f"{p.stem}.service" for p in quadlet_dir.glob("*.container")} | {
-        f"{p.stem}-network.service" for p in quadlet_dir.glob("*.network")
-    }
+    existing_services = (
+        {f"{p.stem}.service" for p in quadlet_dir.glob("*.container")}
+        | {f"{p.stem}-network.service" for p in quadlet_dir.glob("*.network")}
+        | {"ocp-bastion-firstboot.service"}
+    )
 
     published_host_ports: dict[str, str] = {}
 
@@ -118,22 +131,19 @@ def test_unified_postgres_architecture_alignment(
     ui = parse_systemd_multimap(quadlet_dir / "ocp-metal-ui.container")
     collector = parse_systemd_multimap(quadlet_dir / "hw-collector.container")
 
-    # ocp-metal-ui-db binds loopback 127.0.0.1:5433 -> 5432
     assert "127.0.0.1:5433:5432" in db["Container"].get("PublishPort", [])
 
-    # ocp-metal-ui depends on ocp-metal-ui-db and loads metal-ui.env
     ui_after = " ".join(ui["Unit"].get("After", []))
     ui_requires = " ".join(ui["Unit"].get("Requires", []))
     assert "ocp-metal-ui-db.service" in ui_after
     assert "ocp-metal-ui-db.service" in ui_requires
-    assert "-/etc/ocp-bastion/metal-ui.env" in ui["Container"].get("EnvironmentFile", [])
+    assert "/etc/ocp-bastion/metal-ui.env" in ui["Container"].get("EnvironmentFile", [])
 
-    # metal-ui.env.example wires DATABASE_URL to 127.0.0.1:5433/ocp_metal_ui
     ui_env = (env_template_dir / "metal-ui.env.example").read_text(encoding="utf-8")
     assert "@127.0.0.1:5433/ocp_metal_ui" in ui_env
     assert "REPLACE_WITH_STRONG_METAL_UI_DB_PASSWORD" in ui_env
+    assert "ANSIBLE_WORKING_DIR=/ansible" in ui_env
 
-    # hw-collector operates standalone (Wants, not Requires) and never gets DB credentials
     collector_requires = " ".join(collector["Unit"].get("Requires", []))
     collector_wants = " ".join(collector["Unit"].get("Wants", []))
     assert "ocp-metal-ui.service" not in collector_requires
@@ -143,6 +153,8 @@ def test_unified_postgres_architecture_alignment(
     assert "DATABASE_URL" not in collector_env
     assert "POSTGRES" not in collector_env
     assert "/api/v1/inspections" in collector_env
+    # N11: forwarding off by default, like the ocp-airgap role.
+    assert "COLLECTOR_UI_FORWARD_ENABLED=false" in collector_env
 
 
 def test_no_semaphore_or_mariadb_units(quadlet_dir: Path) -> None:

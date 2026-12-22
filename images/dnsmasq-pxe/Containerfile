@@ -1,0 +1,7 @@
+# PXE services image for pxe-services.container (dnsmasq DNS + DHCP + TFTP).
+# Build: podman build -t localhost/ocp-bastion/dnsmasq-pxe:1.0.0 images/dnsmasq-pxe
+# Pin the base by digest for reproducible air-gap builds.
+FROM quay.io/centos/centos:stream9
+RUN dnf -y install dnsmasq procps-ng && dnf -y clean all && rm -rf /var/cache/dnf
+# Runs as root only long enough to bind ports 53/67/69, then dnsmasq drops to user "dnsmasq".
+CMD ["dnsmasq", "--keep-in-foreground", "--conf-dir=/etc/dnsmasq.d,*.conf", "--log-facility=-"]

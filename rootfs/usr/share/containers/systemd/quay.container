@@ -1,0 +1,36 @@
+[Unit]
+Description=Quay air-gapped OpenShift mirror registry
+After=network-online.target ocp-bastion-firstboot.service quay-postgres.service quay-valkey.service
+Requires=quay-postgres.service quay-valkey.service
+Wants=network-online.target
+# Optional component (Quay): skipped until first boot rendered config.yaml, or when disabled.
+ConditionPathExists=/var/lib/ocp-bastion/quay/config/config.yaml
+ConditionPathExists=!/etc/ocp-bastion/disabled/quay
+
+[Container]
+ContainerName=quay
+# Pin to a digest in the air-gap image manifest; the image must be pre-loaded (Pull=never).
+Image=quay.io/projectquay/quay:v3.13.0
+Pull=never
+Network=ocp-bastion.network
+PublishPort=8443:8443
+# Bind mount (not a named volume) so first boot can render config.yaml, ssl.cert and ssl.key.
+Volume=/var/lib/ocp-bastion/quay/config:/conf/stack:Z,U
+# ",U" adjusts ownership of this private config directory to the container user at start.
+Volume=quay-storage.volume:/datastorage:Z
+NoNewPrivileges=true
+HealthCmd=curl -skf https://127.0.0.1:8443/health/instance || exit 1
+HealthInterval=30s
+HealthTimeout=10s
+HealthRetries=5
+HealthStartPeriod=45s
+Label=app=ocp-bastion
+Label=component=quay
+
+[Service]
+Restart=on-failure
+RestartSec=10s
+TimeoutStartSec=180
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,48 @@
+[Unit]
+Description=Hardware discovery intake collector (schema 1.0 local store + optional HTTPS forward to ocp-metal-ui)
+After=network-online.target ocp-bastion-firstboot.service ocp-bastion-network.service ocp-metal-ui.service
+Wants=network-online.target ocp-metal-ui.service
+# Optional component (collector): skipped until first boot wrote its env and token files, or when disabled.
+ConditionPathExists=/etc/ocp-bastion/hw-collector.env
+ConditionPathExists=/etc/ocp-bastion/tokens/discovery-intake.token
+ConditionPathExists=/etc/ocp-bastion/certs/ui-ca.crt
+ConditionPathExists=!/etc/ocp-bastion/disabled/hw-collector
+
+[Container]
+ContainerName=hw-collector
+# Built from the ocp-airgap hw_collector role files; see images/hw-collector/Containerfile.
+Image=localhost/ocp-bastion/hw-collector:1.0.0
+Pull=never
+Network=ocp-bastion.network
+PublishPort=5000:5000
+# Default site name (example value). To use another bastion name, override AddHost= in
+# /etc/containers/systemd/hw-collector.container.d/site.conf (see README "Site values").
+AddHost=bastion.example.internal:host-gateway
+User=10002:10002
+# Supplementary group ocp-bastion-intake: lets the collector read the intake token (0640).
+GroupAdd=10003
+# Never holds PostgreSQL credentials; forwards over HTTPS with a separate intake bearer token.
+EnvironmentFile=/etc/ocp-bastion/hw-collector.env
+# Bind mount of the tmpfiles-prepared host directory (0750 hw-collector:hw-collector).
+Volume=/var/lib/hardware-inventory:/var/lib/hardware-inventory:Z
+# Shared ":z" labels: read by ocp-metal-ui (and httpd for certs) as well.
+Volume=/etc/ocp-bastion/certs/ui-ca.crt:/etc/ocp-bastion/certs/ui-ca.crt:ro,z
+Volume=/etc/ocp-bastion/tokens/discovery-intake.token:/etc/ocp-bastion/tokens/discovery-intake.token:ro,z
+NoNewPrivileges=true
+ReadOnly=true
+Tmpfs=/tmp:rw,noexec,nosuid
+HealthCmd=curl -sf http://127.0.0.1:5000/healthz || exit 1
+HealthInterval=30s
+HealthTimeout=5s
+HealthRetries=5
+HealthStartPeriod=15s
+Label=app=ocp-bastion
+Label=component=hw-collector
+
+[Service]
+Restart=on-failure
+RestartSec=5s
+TimeoutStartSec=60
+
+[Install]
+WantedBy=multi-user.target

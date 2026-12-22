@@ -1,0 +1,14 @@
+# Optional component, shipped disabled. Enable only after the runner binary is installed:
+#   systemctl enable --now ocp-install-runner.path
+# Watches the shared workspace that ocp-metal-ui mounts at /ansible. The runner still
+# does nothing until /etc/sysconfig/ocp-install-runner sets OCP_INSTALL_ENABLED=1.
+[Unit]
+Description=Watch for ocp-metal-ui pipeline job requests
+ConditionPathExists=/usr/local/sbin/ocp-install-runner
+
+[Path]
+PathChanged=/var/lib/ocp-metal-ui/ansible-workspace/ocp-install-requests
+Unit=ocp-install-runner.service
+
+[Install]
+WantedBy=paths.target

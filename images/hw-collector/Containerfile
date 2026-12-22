@@ -1,0 +1,15 @@
+# hw-collector image for hw-collector.container.
+# Build from a checkout of the ocp-airgap repo (role files/collector_app.py):
+#   podman build -t localhost/ocp-bastion/hw-collector:1.0.0 \
+#     -v /path/to/ocp-airgap/roles/hw_collector/files:/src:ro images/hw-collector
+# The collector source is not vendored here so there is exactly one canonical copy.
+FROM quay.io/centos/centos:stream9
+RUN dnf -y install python3 python3-gunicorn curl-minimal && dnf -y clean all && rm -rf /var/cache/dnf
+COPY --from=collector collector_app.py /opt/hw-collector/collector_app.py
+RUN groupadd -g 10002 hw-collector && useradd -u 10002 -g 10002 -M -s /sbin/nologin hw-collector && \
+    mkdir -p /var/lib/hardware-inventory && chown 10002:10002 /var/lib/hardware-inventory
+USER 10002:10002
+WORKDIR /opt/hw-collector
+EXPOSE 5000
+# Bind on all interfaces inside the container; the host publishes :5000.
+CMD ["gunicorn", "-w", "2", "-b", "0.0.0.0:5000", "collector_app:app"]

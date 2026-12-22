@@ -1,0 +1,28 @@
+# Rendered to /var/lib/ocp-bastion/quay/config/config.yaml at first boot and mounted
+# into quay at /conf/stack. Passwords are filled from the generated Quay env files.
+# TLS: first boot writes ssl.cert and ssl.key (local CA, SAN REGISTRY_FQDN) next to this file.
+ENTERPRISE_LOGO_URL: /static/img/quay-horizontal-color.svg
+FEATURE_USER_INITIALIZE: true
+BROWSER_API_CALLS_XHR_ONLY: false
+SETUP_COMPLETE: true
+SERVER_HOSTNAME: registry.example.internal:8443
+PREFERRED_URL_SCHEME: https
+DB_URI: postgresql://quay:REPLACE_WITH_STRONG_QUAY_DB_PASSWORD@quay-postgres:5432/quay
+USER_EVENTS_REDIS:
+  host: quay-valkey
+  port: 6379
+  password: REPLACE_WITH_STRONG_VALKEY_PASSWORD
+BUILDLOGS_REDIS:
+  host: quay-valkey
+  port: 6379
+  password: REPLACE_WITH_STRONG_VALKEY_PASSWORD
+DISTRIBUTED_STORAGE_CONFIG:
+  default:
+    - LocalStorage
+    - storage_path: /datastorage
+DISTRIBUTED_STORAGE_PREFERENCE:
+  - default
+SECRET_KEY: REPLACE_WITH_QUAY_SECRET_KEY
+DATABASE_SECRET_KEY: REPLACE_WITH_QUAY_DATABASE_SECRET_KEY
+FEATURE_BUILD_SUPPORT: false
+FEATURE_DIRECT_LOGIN: true

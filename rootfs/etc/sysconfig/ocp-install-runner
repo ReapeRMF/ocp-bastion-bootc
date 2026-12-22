@@ -1,0 +1,4 @@
+# /etc/sysconfig/ocp-install-runner. Root-owned, 0600.
+# 1 lets the runner act on ocp-metal-ui job requests. Anything else, or a missing
+# file, means off: the runner exits 0 and touches nothing.
+OCP_INSTALL_ENABLED=0

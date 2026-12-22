@@ -7,9 +7,12 @@ from pathlib import Path
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-QUADLET_DIR = REPO_ROOT / "rootfs" / "etc" / "containers" / "systemd"
+QUADLET_DIR = REPO_ROOT / "rootfs" / "usr" / "share" / "containers" / "systemd"
 ENV_TEMPLATE_DIR = (
     REPO_ROOT / "rootfs" / "usr" / "local" / "share" / "ocp-bastion" / "env-templates"
+)
+FIRSTBOOT_SCRIPT = (
+    REPO_ROOT / "rootfs" / "usr" / "local" / "share" / "ocp-bastion" / "scripts" / "init-firstboot-env.sh"
 )
 
 

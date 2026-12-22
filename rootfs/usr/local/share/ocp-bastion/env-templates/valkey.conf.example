@@ -1,0 +1,7 @@
+# Rendered to /etc/ocp-bastion/valkey/valkey.conf (0640 root:root) at first boot.
+# Mounted read-only into quay-valkey at /etc/valkey/valkey.conf.
+bind 0.0.0.0
+port 6379
+protected-mode yes
+appendonly no
+requirepass REPLACE_WITH_STRONG_VALKEY_PASSWORD

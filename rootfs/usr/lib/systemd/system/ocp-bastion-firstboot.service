@@ -1,0 +1,17 @@
+# Generates runtime secrets, bearer tokens, a local CA + server certificate, Valkey and
+# Quay configuration on the bastion. Idempotent: existing files are never overwritten.
+# Runs before the TLS proxy and before the Quadlet services (which declare
+# After=ocp-bastion-firstboot.service).
+[Unit]
+Description=Initialize ocp-bastion secrets, TLS certificates, and service configuration
+Before=httpd.service
+ConditionPathExists=/usr/local/share/ocp-bastion/scripts/init-firstboot-env.sh
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/share/ocp-bastion/scripts/init-firstboot-env.sh
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
