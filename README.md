@@ -4,6 +4,70 @@ A self-contained, public-safe prototype of an immutable **Image Mode for RHEL (`
 
 > **Public-safe prototype:** All addresses use RFC 5737 documentation space (`192.0.2.0/24`), hostnames use `example.internal`, and all credentials/keys are generated on the bastion at first boot or shown as explicit `REPLACE_WITH_...` placeholders. **Zero secrets** are baked into the image.
 
+## New to Git or Linux? Start here
+
+You do not need to know Git, and you do not need to be a Linux expert, to look at and check this project. Follow these steps in order.
+
+### Step 1: Download the files
+
+**Without Git (easiest):**
+1. On this GitHub page, click the green **Code** button near the top right of the file list.
+2. Click **Download ZIP**.
+3. Unzip the file on your computer or on the Linux bastion host. On Linux, open a terminal in the folder where the ZIP was saved and run:
+   ```bash
+   unzip ocp-bastion-bootc-main.zip && cd ocp-bastion-bootc-main
+   ```
+
+**With Git (optional):**
+```bash
+git clone https://github.com/ReapeRMF/ocp-bastion-bootc.git
+cd ocp-bastion-bootc
+```
+
+### Step 2: Check what you need
+
+- To **check** the files (`make test`): any Linux machine with `make`, `python3`, `pytest`, `shellcheck`, and `openssl`. Nothing is built or changed on the machine.
+- To **build** the bastion image: a **RHEL 9 or CentOS Stream 9** host (or a close relative) with `podman`, `skopeo`, and `bootc` installed, plus internet access to download base images. Building disk images also needs `bootc-image-builder`, which `scripts/build-disk.sh` runs as a container.
+- Install the Python test tools if missing, for example: `python3 -m pip install --user pytest`.
+
+### Step 3: Review the placeholders
+
+Nothing secret is stored in this repo. Look at these files and replace example values with your own **only on the machine where you build**, never by committing real secrets back to GitHub:
+- `bib/config.toml` and `bib/config-usb.toml`: replace the placeholder SSH public key for the `example-admin` user.
+- `rootfs/usr/local/share/ocp-bastion/env-templates/site.env.example`: the example bastion name and address (`bastion.example.internal`, `192.0.2.10`).
+- The other `*.env.example` templates use `REPLACE_WITH_...` placeholders. On the bastion, `ocp-bastion-firstboot.service` fills them with random values automatically.
+
+### Step 4: Run the checks
+
+```bash
+make lint
+make test
+```
+
+All tests should pass. They check the files are consistent and safe; they do **not** prove the bastion boots (see the status notice above).
+
+### Step 5: Build (on a podman/bootc-capable RHEL 9 / CentOS Stream 9 host)
+
+```bash
+make build-image     # build the bootc bastion image (add BASE_IMAGE=registry.redhat.io/rhel9/rhel-bootc:9.5 for RHEL 9)
+make build-qcow2     # optional: build a VM disk image to test booting
+```
+
+Preview any build command without running it by calling the script directly with `--dry-run`, for example `./scripts/build-image.sh --dry-run`. See **Build & Offline Workflow** below for ISO/raw images and the offline bundle.
+
+---
+
+## How these repos fit together
+
+| Repository | What it does |
+| --- | --- |
+| [ReapeRMF/ocp-airgap](https://github.com/ReapeRMF/ocp-airgap) | PXE discovery, hardware collector, preflight/status (`reapermf.ocp_discovery` Ansible collection) and the beginner Field Handbook (`docs/FIELD_HANDBOOK.md`) |
+| [ReapeRMF/ocp-metal-ui](https://github.com/ReapeRMF/ocp-metal-ui) | Web UI and PostgreSQL single source of truth for discovered hardware and install jobs |
+| [ReapeRMF/ocp-bastion-bootc](https://github.com/ReapeRMF/ocp-bastion-bootc) | **This repo:** Image Mode (`bootc`) + Podman Quadlets air-gapped bastion prototype |
+| [ReapeRMF/ocp-virtual-metal-lab](https://github.com/ReapeRMF/ocp-virtual-metal-lab) | Virtual Bare-Metal Lab-in-a-Box (QEMU/KVM + `sushy-tools` Redfish + isolated PXE bridge) for testing without physical servers |
+
+---
+
 ## Status: unbuilt and unbooted prototype
 
 - This prototype has **not been built or booted**. Neither the bootc image, nor an ISO/QCOW2/raw disk, nor `bootc container lint` has been run yet, because the development box has no `podman`/`bootc`.
@@ -182,6 +246,9 @@ sudo bootc rollback
 ---
 
 ## Repository Layout
+
+This repository contains **text files only** (no binaries, archives, or disk images).
+
 
 - `Containerfile`: parameterized `bootc` image definition (`stream9` default, RHEL 9 swap documented)
 - `rootfs/usr/share/containers/systemd/`: vendor Podman Quadlets (`.network`, `.volume`, `.container`)
