@@ -1,0 +1,44 @@
+# bootc-image-builder configuration for ISO and QCOW2 outputs
+#
+# Usage:
+#   ./scripts/build-disk.sh --type iso --image localhost/ocp-bastion-bootc:latest --config bib/config.toml
+#   ./scripts/build-disk.sh --type qcow2 --image localhost/ocp-bastion-bootc:latest --config bib/config.toml
+#
+# IMPORTANT: Replace the placeholder SSH public key below with your site operator's
+# key before building a deployable image. Never commit real SSH keys or password hashes.
+
+[[customizations.user]]
+name = "example-admin"
+groups = ["wheel"]
+key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIREPLACEWITHOPERATORSSHPUBLICKEYEXAMPLE0000 example-admin@example.internal"
+
+# Partition layout:
+#   /boot : 1 GiB  (kernel + initramfs + BLS entries for atomic rollbacks)
+#   /     : 20 GiB (immutable ostree root + two deployment slots)
+#   /var  : 200 GiB (Quay mirror registry storage, OpenShift release images, PostgreSQL data, discovery reports)
+[[customizations.filesystem]]
+mountpoint = "/boot"
+minsize = "1 GiB"
+
+[[customizations.filesystem]]
+mountpoint = "/"
+minsize = "20 GiB"
+
+[[customizations.filesystem]]
+mountpoint = "/var"
+minsize = "200 GiB"
+
+[customizations.kernel]
+append = "console=tty0 console=ttyS0,115200n8"
+
+[customizations.firewall]
+ports = [
+  "22:tcp",
+  "53:tcp",
+  "53:udp",
+  "67:udp",
+  "69:udp",
+  "443:tcp",
+  "5000:tcp",
+  "8443:tcp",
+]

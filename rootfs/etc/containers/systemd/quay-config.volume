@@ -1,0 +1,6 @@
+[Unit]
+Description=Persistent configuration volume for Quay mirror registry
+
+[Volume]
+Label=app=ocp-bastion
+Label=component=quay

@@ -1,0 +1,6 @@
+[Unit]
+Description=Persistent OCI blob storage volume for Quay mirror registry
+
+[Volume]
+Label=app=ocp-bastion
+Label=component=quay

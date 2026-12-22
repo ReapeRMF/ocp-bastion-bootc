@@ -1,0 +1,6 @@
+[Unit]
+Description=Persistent PostgreSQL data volume for Quay mirror registry
+
+[Volume]
+Label=app=ocp-bastion
+Label=component=quay-postgres

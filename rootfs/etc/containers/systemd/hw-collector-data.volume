@@ -1,0 +1,6 @@
+[Unit]
+Description=Persistent hardware discovery JSON storage volume for hw-collector
+
+[Volume]
+Label=app=ocp-bastion
+Label=component=hw-collector

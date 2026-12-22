@@ -1,0 +1,32 @@
+[Unit]
+Description=Unified PostgreSQL database for ocp-metal-ui (nodes, discovery, job runs, redacted logs)
+After=network-online.target ocp-bastion-network.service
+Wants=network-online.target
+
+[Container]
+ContainerName=ocp-metal-ui-db
+# Pin to digest in production air-gap manifests (pre-loaded into local storage for Pull=never)
+Image=registry.redhat.io/rhel9/postgresql-15:9.5
+Pull=never
+Network=ocp-bastion.network
+# Loopback-only bind on 5433 matching the unified Postgres pipeline architecture.
+# Only ocp-metal-ui holds credentials for this unified database.
+PublishPort=127.0.0.1:5433:5432
+Volume=ocp-metal-ui-db-data.volume:/var/lib/pgsql/data:Z
+EnvironmentFile=-/etc/ocp-bastion/metal-ui-db.env
+NoNewPrivileges=true
+HealthCmd=pg_isready -U ocp_metal_ui -d ocp_metal_ui
+HealthInterval=30s
+HealthTimeout=5s
+HealthRetries=5
+HealthStartPeriod=20s
+Label=app=ocp-bastion
+Label=component=ocp-metal-ui-db
+
+[Service]
+Restart=on-failure
+RestartSec=5s
+TimeoutStartSec=120
+
+[Install]
+WantedBy=multi-user.target default.target

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<service>
+  <short>ocp-bastion</short>
+  <description>Air-gapped OpenShift bastion services (HTTPS UI proxy, Quay mirror registry, hw_collector intake, DNS/DHCP/TFTP PXE)</description>
+  <port protocol="tcp" port="53"/>
+  <port protocol="udp" port="53"/>
+  <port protocol="udp" port="67"/>
+  <port protocol="udp" port="69"/>
+  <port protocol="tcp" port="443"/>
+  <port protocol="tcp" port="5000"/>
+  <port protocol="tcp" port="8443"/>
+</service>

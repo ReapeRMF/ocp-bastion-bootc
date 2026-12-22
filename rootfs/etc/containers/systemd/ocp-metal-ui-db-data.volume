@@ -1,0 +1,6 @@
+[Unit]
+Description=Persistent PostgreSQL data volume for ocp-metal-ui unified database
+
+[Volume]
+Label=app=ocp-bastion
+Label=component=ocp-metal-ui-db

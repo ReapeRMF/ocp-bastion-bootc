@@ -1,0 +1,37 @@
+[Unit]
+Description=Hardware discovery intake collector (schema 1.0 local store + optional HTTPS forward to ocp-metal-ui)
+After=network-online.target ocp-bastion-network.service ocp-metal-ui.service
+Wants=network-online.target ocp-metal-ui.service
+
+[Container]
+ContainerName=hw-collector
+# Pin to digest in production air-gap manifests (pre-loaded into local storage for Pull=never)
+Image=localhost/ocp-bastion/hw-collector:1.0.0
+Pull=never
+Network=ocp-bastion.network
+PublishPort=5000:5000
+AddHost=bastion.example.internal:host-gateway
+User=10002:10002
+# Never holds PostgreSQL credentials; forwards over HTTPS with a separate intake bearer token.
+EnvironmentFile=-/etc/ocp-bastion/hw-collector.env
+Volume=hw-collector-data.volume:/var/lib/hardware-inventory:Z
+Volume=/etc/ocp-bastion/certs/ui-ca.crt:/etc/ocp-bastion/certs/ui-ca.crt:ro,Z
+Volume=/etc/ocp-bastion/tokens/discovery-intake.token:/etc/ocp-bastion/tokens/discovery-intake.token:ro,Z
+NoNewPrivileges=true
+ReadOnly=true
+Tmpfs=/tmp:rw,noexec,nosuid
+HealthCmd=curl -sf http://127.0.0.1:5000/healthz || exit 1
+HealthInterval=30s
+HealthTimeout=5s
+HealthRetries=5
+HealthStartPeriod=15s
+Label=app=ocp-bastion
+Label=component=hw-collector
+
+[Service]
+Restart=on-failure
+RestartSec=5s
+TimeoutStartSec=60
+
+[Install]
+WantedBy=multi-user.target default.target

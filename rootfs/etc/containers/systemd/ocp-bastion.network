@@ -1,0 +1,11 @@
+[Unit]
+Description=Internal container network for ocp-bastion services
+
+[Network]
+NetworkName=ocp-bastion
+Subnet=10.89.10.0/24
+Gateway=10.89.10.1
+Label=app=ocp-bastion
+
+[Install]
+WantedBy=multi-user.target default.target

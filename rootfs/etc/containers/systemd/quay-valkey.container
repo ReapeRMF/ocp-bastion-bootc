@@ -1,0 +1,31 @@
+[Unit]
+Description=Valkey cache and pub/sub for Quay air-gapped mirror registry
+After=network-online.target ocp-bastion-network.service
+Wants=network-online.target
+
+[Container]
+ContainerName=quay-valkey
+# Pin to digest in production air-gap manifests (pre-loaded into local storage for Pull=never)
+Image=quay.io/valkey/valkey:8.0
+Pull=never
+Network=ocp-bastion.network
+EnvironmentFile=-/etc/ocp-bastion/quay-valkey.env
+Exec=sh -c 'exec valkey-server --appendonly no --requirepass "$VALKEY_PASSWORD"'
+NoNewPrivileges=true
+ReadOnly=true
+Tmpfs=/data:rw,noexec,nosuid
+HealthCmd=sh -c 'valkey-cli -a "$VALKEY_PASSWORD" ping | grep -q PONG'
+HealthInterval=30s
+HealthTimeout=5s
+HealthRetries=5
+HealthStartPeriod=10s
+Label=app=ocp-bastion
+Label=component=quay-valkey
+
+[Service]
+Restart=on-failure
+RestartSec=5s
+TimeoutStartSec=60
+
+[Install]
+WantedBy=multi-user.target default.target

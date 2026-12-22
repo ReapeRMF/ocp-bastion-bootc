@@ -1,0 +1,19 @@
+# Build outputs and local artifacts
+output/
+dist/
+offline-bundle/
+*.iso
+*.qcow2
+*.raw
+*.tar
+*.tar.gz
+
+# Python / pytest caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+
+# Local site-specific secrets (never commit real env files)
+*.env
+!*.env.example

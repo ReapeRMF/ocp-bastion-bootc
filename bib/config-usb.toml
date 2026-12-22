@@ -1,0 +1,46 @@
+# bootc-image-builder configuration for raw USB / bare-metal disk output
+#
+# Usage:
+#   ./scripts/build-disk.sh --type raw --image localhost/ocp-bastion-bootc:latest --config bib/config-usb.toml
+#
+# Write the resulting output/image/disk.raw to a USB or NVMe target drive:
+#   sudo dd if=output/image/disk.raw of=/dev/sdX bs=4M status=progress conv=fsync
+#
+# IMPORTANT: Replace the placeholder SSH public key below with your site operator's
+# key before building a deployable image. Never commit real SSH keys or password hashes.
+
+[[customizations.user]]
+name = "example-admin"
+groups = ["wheel"]
+key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIREPLACEWITHOPERATORSSHPUBLICKEYEXAMPLE0000 example-admin@example.internal"
+
+# Compact portable USB / bare-metal disk layout:
+#   /boot : 1 GiB
+#   /     : 16 GiB (immutable ostree root + rollback slot)
+#   /var  : 100 GiB (expandable on first boot; holds mirror registry, DBs, and TFTP/PXE assets)
+[[customizations.filesystem]]
+mountpoint = "/boot"
+minsize = "1 GiB"
+
+[[customizations.filesystem]]
+mountpoint = "/"
+minsize = "16 GiB"
+
+[[customizations.filesystem]]
+mountpoint = "/var"
+minsize = "100 GiB"
+
+[customizations.kernel]
+append = "console=tty0 console=ttyS0,115200n8"
+
+[customizations.firewall]
+ports = [
+  "22:tcp",
+  "53:tcp",
+  "53:udp",
+  "67:udp",
+  "69:udp",
+  "443:tcp",
+  "5000:tcp",
+  "8443:tcp",
+]
