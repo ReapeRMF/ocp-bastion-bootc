@@ -31,7 +31,7 @@ cd ocp-bastion-bootc
 - Install the Python test tools if missing, for example: `python3 -m pip install --user pytest`.
 
 **Working iLO or not, both paths work.** The pipeline can boot cluster nodes automatically through working iLO/iDRAC Redfish BMCs.
-Without them, leave the BMC fields blank and boot the nodes through PXE/iPXE or a USB stick written from `agent.x86_64.iso` (see the [Field Handbook](https://github.com/ReapeRMF/ocp-airgap/blob/main/docs/FIELD_HANDBOOK.md#no-working-ilo--idrac-manual--pxe-only-path)).
+Without them, leave the BMC fields blank and boot the nodes through PXE/iPXE or a USB stick written from `agent.x86_64.iso` (see the [Field Handbook](https://github.com/ReapeRMF/ocp-airgap/blob/v1.0.0/docs/FIELD_HANDBOOK.md#no-working-ilo--idrac-manual--pxe-only-path)).
 
 ### Step 3: Review the placeholders
 

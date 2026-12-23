@@ -1,5 +1,6 @@
 # hw-collector image for hw-collector.container.
-# Build from a checkout of the ocp-airgap repo (role files/collector_app.py):
+# Build from the ocp-airgap repo at tag v1.0.0 (role files/collector_app.py):
+#   git clone --branch v1.0.0 https://github.com/ReapeRMF/ocp-airgap.git /path/to/ocp-airgap
 #   podman build -t localhost/ocp-bastion/hw-collector:1.0.0 \
 #     -v /path/to/ocp-airgap/roles/hw_collector/files:/src:ro images/hw-collector
 # The collector source is not vendored here so there is exactly one canonical copy.
