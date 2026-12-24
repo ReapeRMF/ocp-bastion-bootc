@@ -64,6 +64,7 @@ Preview any build command without running it by calling the script directly with
 
 | Repository | What it does |
 | --- | --- |
+| [ReapeRMF/btb-public](https://github.com/ReapeRMF/btb-public) | Public, sanitized bastion/builder Ansible automation (site-overlay architecture): builds the offline bastion media and runs the OpenShift installer roles. |
 | [ReapeRMF/ocp-airgap](https://github.com/ReapeRMF/ocp-airgap) | PXE discovery, hardware collector, preflight/status (`reapermf.ocp_discovery` Ansible collection) and the beginner Field Handbook (`docs/FIELD_HANDBOOK.md`) |
 | [ReapeRMF/ocp-metal-ui](https://github.com/ReapeRMF/ocp-metal-ui) | Web UI and PostgreSQL single source of truth for discovered hardware and install jobs |
 | [ReapeRMF/ocp-bastion-bootc](https://github.com/ReapeRMF/ocp-bastion-bootc) | **This repo:** Image Mode (`bootc`) + Podman Quadlets air-gapped bastion prototype |
